@@ -15,4 +15,6 @@ jobs:
     steps:
       - name: Refresh public quotes and settle expired simulations
         run: |
-          curl --fail --silent --show-error --max-time 30 --retry 2 --retry-delay 3 https://market-intelligence-ai-otpprovider.vercel.app/api/cron/settle
+          response=$(curl --fail --silent --show-error --max-time 30 --retry 2 --retry-delay 3 https://market-intelligence-ai-otpprovider.vercel.app/api/cron/settle)
+          echo "$response"
+          echo "$response" | grep -q '"ok":true'
