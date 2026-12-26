@@ -1,18 +1,17 @@
-import {Client,StreamableHTTPClientTransport} from "@modelcontextprotocol/client";
-import {UnauthorizedError} from "@modelcontextprotocol/client/client/auth";
-import type {OAuthClientProvider,OAuthClientInformationContext,OAuthClientMetadata,OAuthDiscoveryState,StoredOAuthClientInformation,StoredOAuthTokens} from "@modelcontextprotocol/client/client/auth";
+import {Client,StreamableHTTPClientTransport,UnauthorizedError} from "@modelcontextprotocol/client";
+import type {OAuthClientProvider,OAuthClientInformationContext,OAuthDiscoveryState} from "@modelcontextprotocol/client";
 import {Pool} from "pg";
 import {createCipheriv,createDecipheriv,randomBytes,randomUUID} from "node:crypto";
 const SERVER_URL="https://mcp.thndr.app/mcp";
 const g=globalThis as typeof globalThis&{thndrPool?:Pool};
 function db(){if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL missing");return g.thndrPool??(g.thndrPool=new Pool({connectionString:process.env.DATABASE_URL,ssl:{rejectUnauthorized:true},max:2,connectionTimeoutMillis:5000,idleTimeoutMillis:10000}));}
-type Stored={issuer?:string;clientInfo?:StoredOAuthClientInformation;tokens?:StoredOAuthTokens;verifier?:string;discovery?:OAuthDiscoveryState;oauthState?:string;tools?:string[];connectedAt?:string};
+type Stored={issuer?:string;clientInfo?:any;tokens?:any;verifier?:string;discovery?:OAuthDiscoveryState;oauthState?:string;tools?:string[];connectedAt?:string};
 function encryptionKey(){const k=Buffer.from(process.env.THNDR_TOKEN_ENCRYPTION_KEY||"","base64");if(k.length!==32)throw new Error("Thndr encryption key is not configured");return k;}
 function seal(value:Stored){const iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",encryptionKey(),iv);const data=Buffer.concat([cipher.update(JSON.stringify(value),"utf8"),cipher.final()]);return{iv:iv.toString("base64"),tag:cipher.getAuthTag().toString("base64"),data:data.toString("base64")};}
 function unseal(value:any):Stored{const decipher=createDecipheriv("aes-256-gcm",encryptionKey(),Buffer.from(value.iv,"base64"));decipher.setAuthTag(Buffer.from(value.tag,"base64"));return JSON.parse(Buffer.concat([decipher.update(Buffer.from(value.data,"base64")),decipher.final()]).toString("utf8"));}
 export class ThndrOAuthProvider implements OAuthClientProvider{
  readonly redirectUrl:string;
- readonly clientMetadata:OAuthClientMetadata;
+ readonly clientMetadata:any;
  authorizationUrl?:string;
  private stateData:Stored={};
  private loaded=false;
@@ -20,9 +19,9 @@ export class ThndrOAuthProvider implements OAuthClientProvider{
  private async load(){if(this.loaded)return;const r=await db().query("SELECT encrypted_data FROM thndr_oauth_sessions WHERE session_id=$1",[this.sessionId]);if(r.rowCount)this.stateData=unseal(r.rows[0].encrypted_data);this.loaded=true;}
  private async save(){await db().query("INSERT INTO thndr_oauth_sessions(session_id,issuer,encrypted_data,updated_at) VALUES($1,$2,$3::jsonb,now()) ON CONFLICT(session_id) DO UPDATE SET issuer=EXCLUDED.issuer,encrypted_data=EXCLUDED.encrypted_data,updated_at=now()",[this.sessionId,this.stateData.issuer||null,JSON.stringify(seal(this.stateData))]);}
  async clientInformation(ctx?:OAuthClientInformationContext){await this.load();if(ctx?.issuer&&this.stateData.issuer&&ctx.issuer!==this.stateData.issuer)return undefined;return this.stateData.clientInfo;}
- async saveClientInformation(info:StoredOAuthClientInformation,ctx?:OAuthClientInformationContext){await this.load();this.stateData.clientInfo=info;this.stateData.issuer=ctx?.issuer||info.issuer||this.stateData.issuer;await this.save();}
+ async saveClientInformation(info:any,ctx?:OAuthClientInformationContext){await this.load();this.stateData.clientInfo=info;this.stateData.issuer=ctx?.issuer||info.issuer||this.stateData.issuer;await this.save();}
  async tokens(ctx?:OAuthClientInformationContext){await this.load();if(ctx?.issuer&&this.stateData.issuer&&ctx.issuer!==this.stateData.issuer)return undefined;return this.stateData.tokens;}
- async saveTokens(tokens:StoredOAuthTokens,ctx?:OAuthClientInformationContext){await this.load();this.stateData.tokens=tokens;this.stateData.issuer=ctx?.issuer||tokens.issuer||this.stateData.issuer;await this.save();}
+ async saveTokens(tokens:any,ctx?:OAuthClientInformationContext){await this.load();this.stateData.tokens=tokens;this.stateData.issuer=ctx?.issuer||tokens.issuer||this.stateData.issuer;await this.save();}
  async state(){await this.load();this.stateData.oauthState=randomUUID();await this.save();return this.stateData.oauthState;}
  async saveCodeVerifier(verifier:string){await this.load();this.stateData.verifier=verifier;await this.save();}
  async codeVerifier(){await this.load();if(!this.stateData.verifier)throw new Error("Missing PKCE verifier");return this.stateData.verifier;}
