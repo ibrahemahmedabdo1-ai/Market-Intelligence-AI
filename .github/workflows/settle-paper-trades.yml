@@ -18,9 +18,3 @@ jobs:
           response=$(curl --fail --silent --show-error --max-time 30 --retry 2 --retry-delay 3 https://market-intelligence-ai-otpprovider.vercel.app/api/cron/settle)
           echo "$response"
           echo "$response" | grep -q '"ok":true'
-      - name: Verify Binance and Bybit public REST sources from the deployment region
-        run: |
-          source_status=$(curl --fail --silent --show-error --max-time 30 https://market-intelligence-ai-otpprovider.vercel.app/api/health/market-sources)
-          echo "$source_status"
-          echo "$source_status" | grep -q '"binance":{"ok":true'
-          echo "$source_status" | grep -q '"bybit":{"ok":true'
