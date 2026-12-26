@@ -16,7 +16,7 @@ npm run dev
 
 ## Persistence and analysis
 - Apply `database/schema.sql` to the dedicated Neon project.
-- Set `DATABASE_URL` and `THNDR_TOKEN_ENCRYPTION_KEY` in Vercel. Thndr OAuth tokens, PKCE verifier, client registration and discovery state are encrypted with AES-256-GCM before storage.
+- Set `DATABASE_URL` (use `sslmode=verify-full`) and `THNDR_TOKEN_ENCRYPTION_KEY` in Vercel. Thndr OAuth tokens, PKCE verifier, client registration and discovery state are encrypted with AES-256-GCM before storage.
 - Market quotes are upserted to Neon. Paper trades are isolated by secure browser session. A public, idempotent GitHub Actions workflow polls a rate-limited settlement endpoint every five minutes, fetches fresh public quotes for due positions, and closes expired simulations even when the dashboard is closed. GitHub scheduled runs can be delayed by GitHub.
 - Analysis combines technical indicators with a logistic-regression model trained on the earlier 70% of historical candles and evaluated on a chronological 30% holdout. It also stores forecasts for later forward scoring. Probabilities are not calibrated and historical results do not guarantee future returns.
 - No real exchange orders are submitted.
