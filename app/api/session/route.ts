@@ -1,0 +1,1 @@
+import {NextResponse} from "next/server";import {readSession,writeSession} from "@/lib/session";export const runtime="nodejs";export async function GET(req:Request){const s=readSession(req);return writeSession(NextResponse.json({ready:true}),s.id,s.created);}
