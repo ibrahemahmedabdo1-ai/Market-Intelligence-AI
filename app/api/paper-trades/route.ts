@@ -3,7 +3,7 @@ import {Pool} from "pg";
 import {randomUUID} from "node:crypto";
 export const runtime="nodejs";
 const g=globalThis as typeof globalThis&{paperPool?:Pool};
-function pool(){if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL missing");return g.paperPool??(g.paperPool=new Pool({connectionString:process.env.DATABASE_URL,ssl:{rejectUnauthorized:false},max:3}));}
+function pool(){if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL missing");return g.paperPool??(g.paperPool=new Pool({connectionString:process.env.DATABASE_URL,ssl:{rejectUnauthorized:true},max:3,connectionTimeoutMillis:5000,idleTimeoutMillis:10000}));}
 function session(req:Request){const raw=req.headers.get("cookie")||"";const match=raw.match(/(?:^|;\s*)mi_session=([a-f0-9-]{36})(?:;|$)/i);return match?.[1]||randomUUID();}
 function cookie(res:NextResponse,id:string,created:boolean){if(created)res.cookies.set("mi_session",id,{httpOnly:true,secure:true,sameSite:"lax",path:"/",maxAge:60*60*24*180});return res;}
 function isNew(req:Request,id:string){return !(req.headers.get("cookie")||"").includes("mi_session="+id);}
