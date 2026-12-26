@@ -1,0 +1,6 @@
+import 'package:flutter/material.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+void main()=>runApp(const MarketApp());
+class MarketApp extends StatelessWidget{const MarketApp({super.key});@override Widget build(BuildContext context)=>MaterialApp(debugShowCheckedModeBanner:false,title:'Market Intelligence AI',theme:ThemeData.dark().copyWith(scaffoldBackgroundColor:const Color(0xff080d15),colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xffd8b875),brightness:Brightness.dark)),home:const MarketHome());}
+class MarketHome extends StatefulWidget{const MarketHome({super.key});@override State<MarketHome> createState()=>_MarketHomeState();}
+class _MarketHomeState extends State<MarketHome>{late final WebViewController controller;@override void initState(){super.initState();controller=WebViewController()..setJavaScriptMode(JavaScriptMode.unrestricted)..setNavigationDelegate(NavigationDelegate(onWebResourceError:(e)=>debugPrint(e.description)))..loadRequest(Uri.parse('https://market-intelligence-ai-otpprovider.vercel.app'));}@override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('MARKET INTELLIGENCE AI'),backgroundColor:const Color(0xff101925),foregroundColor:const Color(0xffd8b875)),body:WebViewWidget(controller:controller));}
