@@ -17,7 +17,7 @@ npm run dev
 ## Persistence and analysis
 - Apply `database/schema.sql` to the dedicated Neon project.
 - Set `DATABASE_URL` and `THNDR_TOKEN_ENCRYPTION_KEY` in Vercel. Thndr OAuth tokens, PKCE verifier, client registration and discovery state are encrypted with AES-256-GCM before storage.
-- Market quotes are upserted to Neon. Paper trades are isolated by secure browser session and close when the selected horizon expires and a fresh matching quote is available while the dashboard/market feed is active.
+- Market quotes are upserted to Neon. Paper trades are isolated by secure browser session. A public, idempotent GitHub Actions workflow polls a rate-limited settlement endpoint every five minutes, fetches fresh public quotes for due positions, and closes expired simulations even when the dashboard is closed. GitHub scheduled runs can be delayed by GitHub.
 - Analysis combines technical indicators with a logistic-regression model trained on the earlier 70% of historical candles and evaluated on a chronological 30% holdout. It also stores forecasts for later forward scoring. Probabilities are not calibrated and historical results do not guarantee future returns.
 - No real exchange orders are submitted.
 
@@ -26,5 +26,5 @@ GitHub Actions workflow `.github/workflows/android-apk.yml` builds a branded rel
 
 ## Important limitations
 - EGX/Thndr data is not guaranteed tick-by-tick live; Thndr documents that market data may be delayed. Verify the live quote in Thndr before any real-world decision.
-- Background paper-trade settlement when nobody has the dashboard open still requires a scheduled worker; the current client poller settles due trades while the app/dashboard is active.
+- Background settlement is scheduled through GitHub Actions every five minutes; GitHub may delay scheduled jobs, so settlement is near-real-time rather than guaranteed to the exact second.
 - Never represent the historical holdout score as a guaranteed prediction accuracy.
