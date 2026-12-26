@@ -14,12 +14,24 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - name: Generate Android platform project
-        working-directory: mobile
-        run: flutter create . --platforms android --org com.marketintelligenceai --project-name market_intelligence_ai
+      - name: Generate Android platform without overwriting Dart source
+        run: |
+          flutter create --platforms android --org com.marketintelligenceai --project-name market_intelligence_ai /tmp/market_shell
+          mkdir -p mobile/android
+          cp -R /tmp/market_shell/android/. mobile/android/
+      - name: Generate branded launcher icon
+        run: |
+          python -m pip install pillow
+          python mobile/tooling/generate_icon.py
       - name: Resolve dependencies
         working-directory: mobile
         run: flutter pub get
+      - name: Generate Android launcher icons
+        working-directory: mobile
+        run: dart run flutter_launcher_icons
+      - name: Analyze Dart source
+        working-directory: mobile
+        run: flutter analyze
       - name: Build release APK
         working-directory: mobile
         run: flutter build apk --release
