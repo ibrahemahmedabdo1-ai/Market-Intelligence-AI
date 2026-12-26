@@ -31,7 +31,7 @@ export class ThndrOAuthProvider implements OAuthClientProvider{
  async getState(){await this.load();return this.stateData.oauthState;}
  async saveConnectionMeta(tools:string[]){await this.load();this.stateData.tools=tools;this.stateData.connectedAt=new Date().toISOString();await this.save();}
  async getMeta(){await this.load();return{connected:!!this.stateData.tokens,tools:this.stateData.tools||[],connectedAt:this.stateData.connectedAt||null};}
- async disconnect(){await db().query("DELETE FROM thndr_oauth_sessions WHERE session_id=$1",[this.sessionId]);this.stateData={};this.loaded=true;}
+ async disconnect(){await db().query("DELETE FROM thndr_market_snapshots WHERE session_id=$1",[this.sessionId]);await db().query("DELETE FROM thndr_oauth_sessions WHERE session_id=$1",[this.sessionId]);this.stateData={};this.loaded=true;}
 }
 export function thndrRedirect(origin:string){return new URL("/api/thndr/callback",origin).toString();}
 export async function startThndr(sessionId:string,redirectUrl:string){const provider=new ThndrOAuthProvider(sessionId,redirectUrl);const client=new Client({name:"market-intelligence-ai",version:"1.0.0"});const transport=new StreamableHTTPClientTransport(new URL(SERVER_URL),{authProvider:provider});try{await client.connect(transport);const listed=await client.listTools();await provider.saveConnectionMeta(listed.tools.map(t=>t.name));await client.close();return{connected:true,tools:listed.tools.map(t=>t.name)};}catch(e){if(e instanceof UnauthorizedError&&provider.authorizationUrl)return{redirect:provider.authorizationUrl};throw e;}}
