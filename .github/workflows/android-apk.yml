@@ -19,6 +19,14 @@ jobs:
           flutter create --platforms android --org com.marketintelligenceai --project-name market_intelligence_ai /tmp/market_shell
           mkdir -p mobile/android
           cp -R /tmp/market_shell/android/. mobile/android/
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("mobile/android/app/src/main/AndroidManifest.xml")
+          s=p.read_text()
+          if "android.permission.INTERNET" not in s:
+              s=s.replace("<application", '<uses-permission android:name="android.permission.INTERNET" />\n    <application', 1)
+              p.write_text(s)
+          PY
       - name: Generate branded launcher icon
         run: |
           python -m pip install pillow
