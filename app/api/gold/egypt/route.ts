@@ -32,6 +32,13 @@ export async function GET(){
   return NextResponse.json({ok:true,source:SOURCE,sourceUrl:"https://gramaty.app/prices",license:"CC BY 4.0",licenseUrl:"https://creativecommons.org/licenses/by/4.0/",attribution:raw.attribution?.text_en||"Source: Gramaty (gramaty.app)",currency:"EGP",unit:"gram",dateCairo:raw.date_cairo,quoteTime:quoteTime.toISOString(),priceChangedAt:raw.price_changed_at||null,fresh,status:fresh?"LIVE":"STALE",prices:{...prices,gold_pound:{buy:Number(pound.buy),sell:Number(pound.sell),grams21k:Number(pound.grams_21k)||8}},definitions:raw.definitions||null,history:historyRows.map(x=>({time:x.quote_time,prices:x.prices})),persistence,methodology:"Indicative raw-gold market prices before workmanship, tax and shop-specific premiums. Not a guaranteed dealer quote.",checkedAt:new Date().toISOString()},{headers:{"cache-control":"no-store"}});
  }catch(e){
   console.error("Egypt gold feed unavailable",e instanceof Error?e.message:"unknown");
-  return NextResponse.json({ok:false,status:"UNAVAILABLE",error:"Egypt gold source is temporarily unavailable",source:SOURCE,checkedAt:new Date().toISOString()},{status:503,headers:{"cache-control":"no-store"}});
+  try{
+   const cached=await pool().query("SELECT quote_time,prices,raw FROM egypt_gold_quotes WHERE source=$1 ORDER BY quote_time DESC LIMIT 1",[SOURCE]);
+   if(cached.rowCount){
+    const row=cached.rows[0],raw=row.raw||{},prices=row.prices||{};
+    return NextResponse.json({ok:true,source:SOURCE,sourceUrl:"https://gramaty.app/prices",license:"CC BY 4.0",licenseUrl:"https://creativecommons.org/licenses/by/4.0/",attribution:raw.attribution?.text_en||"Source: Gramaty (gramaty.app)",currency:"EGP",unit:"gram",dateCairo:raw.date_cairo,quoteTime:new Date(row.quote_time).toISOString(),priceChangedAt:raw.price_changed_at||null,fresh:false,status:"STALE",prices,definitions:raw.definitions||null,history:[],persistence:"SAVED",methodology:"Cached last published indicative raw-gold prices before workmanship, tax and shop-specific premiums. Not a guaranteed dealer quote.",warning:"Live source unavailable; displaying the last stored quote only.",checkedAt:new Date().toISOString()},{headers:{"cache-control":"no-store"}});
+   }
+  }catch(cacheError){console.error("Egypt gold cache unavailable",cacheError instanceof Error?cacheError.message:"unknown");}
+  return NextResponse.json({ok:false,status:"UNAVAILABLE",error:"Egypt gold source is temporarily unavailable and no cached quote exists",source:SOURCE,checkedAt:new Date().toISOString()},{status:503,headers:{"cache-control":"no-store"}});
  }
 }
