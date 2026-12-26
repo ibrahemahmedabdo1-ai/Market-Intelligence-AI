@@ -3,7 +3,7 @@ import {Pool} from "pg";
 export const runtime="nodejs";
 type Candle={time:number,open:number,high:number,low:number,close:number,volume:number};
 const g=globalThis as typeof globalThis&{analysisPool?:Pool};
-function pool(){if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL is not configured");return g.analysisPool??(g.analysisPool=new Pool({connectionString:process.env.DATABASE_URL,ssl:{rejectUnauthorized:false},max:2}));}
+function pool(){if(!process.env.DATABASE_URL)throw new Error("DATABASE_URL is not configured");return g.analysisPool??(g.analysisPool=new Pool({connectionString:process.env.DATABASE_URL,ssl:{rejectUnauthorized:true},max:2,connectionTimeoutMillis:5000,idleTimeoutMillis:10000}));}
 const ema=(v:number[],p:number)=>{const k=2/(p+1);let x=v[0];for(let i=1;i<v.length;i++)x=v[i]*k+x*(1-k);return x;};
 function rsi(v:number[],p=14){let gain=0,loss=0;for(let i=v.length-p;i<v.length;i++){const d=v[i]-v[i-1];if(d>0)gain+=d;else loss-=d;}if(!loss)return 100;return 100-100/(1+gain/loss);}
 function atr(cs:Candle[],p=14){let sum=0;for(let i=cs.length-p;i<cs.length;i++){const x=cs[i],prev=cs[i-1];sum+=Math.max(x.high-x.low,Math.abs(x.high-prev.close),Math.abs(x.low-prev.close));}return sum/p;}
